@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Pricing Card Component</title>
+</head>
+<body>
+
+<!-- Example usage with attributes (features as JSON string) -->
+<pricing-card
+  title="Basic Plan"
+  price="$9.99 / month"
+  features='["1 GB Storage","Basic Support","All Core Features"]'>
+</pricing-card>
+
+<!-- Example usage with slotted features (preferred for longer lists) -->
+<pricing-card title="Pro Plan" price="$29.99 / month">
+  <ul slot="features">
+    <li>10 GB Storage</li>
+    <li>Priority Support</li>
+    <li>Advanced Analytics</li>
+  </ul>
+</pricing-card>
+
+<script>
+class PricingCard extends HTMLElement {
+  static get observedAttributes() { return ['title','price','features']; }
+
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this.shadowRoot.innerHTML = `
+      <style>
+        :host { display: block; max-width: 320px; margin: 24px auto; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+        .card { background:#fff; box-shadow:0 0 10px #ccc; padding:16px; border-radius:8px; text-align:left; }
+        .title { font-size:20px; font-weight:700; margin:0 0 8px; }
+        .price { font-size:18px; color:#1b8f3a; margin:0 0 12px; }
+        .features { list-style:none; padding:0; margin:0 0 12px; }
+        .features li { padding:8px 0; border-bottom:1px solid #eee; }
+        .btn { background:#007bff; color:#fff; padding:10px 16px; border:none; border-radius:6px; cursor:pointer; font-size:14px; }
+        .btn:hover { background:#0056b3; }
+      </style>
+      <article class="card" part="card" aria-label="Pricing card">
+        <h2 class="title" part="title"></h2>
+        <p class="price" part="price"></p>
+        <ul class="features" part="features"></ul>
+        <slot name="features"></slot>
+        <button class="btn" part="button" type="button">Start Trial</button>
+      </article>
+    `;
+    this._titleEl = this.shadowRoot.querySelector('.title');
+    this._priceEl = this.shadowRoot.querySelector('.price');
+    this._featuresEl = this.shadowRoot.querySelector('.features');
+  }
+
+  connectedCallback() {
+    this._render();
+  }
+
+  attributeChangedCallback() {
+    this._render();
+  }
+
+  _render() {
+    const title = this.getAttribute('title') || '';
+    const price = this.getAttribute('price') || '';
+    const featuresAttr = this.getAttribute('features');
+
+    this._titleEl.textContent = title;
+    this._priceEl.textContent = price;
+
+    // If slotted features provided, hide the internal list.
+    const hasSlot = this.querySelector('[slot="features"]') !== null;
+    this._featuresEl.style.display = hasSlot ? 'none' : '';
+
+    // Populate internal list if features attribute present and no slotted content
+    if (!hasSlot) {
+      this._featuresEl.innerHTML = '';
+      if (featuresAttr) {
+        try {
+          const items = JSON.parse(featuresAttr);
+          if (Array.isArray(items)) {
+            items.forEach(text => {
+              const li = document.createElement('li');
+              li.textContent = text;
+              this._featuresEl.appendChild(li);
+            });
+          }
+        } catch (e) {
+          // If not JSON, treat as comma-separated string
+          const parts = featuresAttr.split(',').map(s => s.trim()).filter(Boolean);
+          parts.forEach(text => {
+            const li = document.createElement('li');
+            li.textContent = text;
+            this._featuresEl.appendChild(li);
+          });
+        }
+      }
+    }
+  }
+}
+
+customElements.define('pricing-card', PricingCard);
+</script>
+</body>
+</html>
